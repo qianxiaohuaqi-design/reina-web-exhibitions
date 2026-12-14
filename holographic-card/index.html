@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>全息闪卡</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Full-bleed interactive 3D WebGL stage -->
+    <canvas id="gl-canvas" class="stage-canvas" aria-label="3D 全息闪卡互动区"></canvas>
+
+    <!-- Floating Quiet Top Bar (dynamically avoids XHS native capsule) -->
+    <header class="top-bar ui-chrome">
+      <button id="btn-upload" class="pill-btn upload-pill" type="button">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+          <circle cx="8.5" cy="9.5" r="1.5"></circle>
+          <path d="M21 16l-5.2-5.2a1.2 1.2 0 0 0-1.7 0L6 19"></path>
+        </svg>
+        <span>换照片</span>
+      </button>
+
+      <div class="top-actions">
+        <button id="btn-gyro" class="pill-btn" type="button" aria-pressed="false" title="开启陀螺仪倾斜反光">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="3" width="12" height="18" rx="2.5"></rect>
+            <path d="M12 17h.01"></path>
+            <path d="M2.5 9.5c-.8 1.5-.8 3.5 0 5"></path>
+            <path d="M21.5 9.5c.8 1.5.8 3.5 0 5"></path>
+          </svg>
+          <span>陀螺仪</span>
+        </button>
+        <button id="btn-clean" class="pill-btn" type="button" aria-pressed="false" title="隐藏界面方便全屏录屏">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"></path>
+            <circle cx="12" cy="12" r="2.8"></circle>
+          </svg>
+          <span>纯净</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle bottom-right exit pill during clean screen-record mode -->
+    <button id="btn-exit-clean" class="clean-exit-btn hidden" type="button" aria-label="恢复控制界面">
+      显示界面
+    </button>
+
+    <!-- Floating Paint Zoom Reset Pill (appears when zoomed > 1.0x in Custom Paint Mode) -->
+    <button id="btn-reset-zoom" class="zoom-reset-pill ui-chrome hidden" type="button" aria-label="重置画布缩放">
+      <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M21 21l-4.35-4.35"></path>
+        <path d="M8 11h6"></path>
+      </svg>
+      <span id="zoom-reset-label">1.0× · 复位</span>
+    </button>
+
+    <!-- Centered Minimal Upload Prompt over Blank Holographic Card -->
+    <button id="btn-empty-upload" class="empty-upload-cta ui-chrome" type="button" aria-label="上传照片制作全息闪卡">
+      <span class="empty-upload-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+      </span>
+      <span class="empty-upload-title">上传照片</span>
+      <span class="empty-upload-sub">制作专属 3D 全息闪卡</span>
+    </button>
+
+    <!-- Graceful fallback if WebGL is unavailable or context is lost -->
+    <div id="webgl-fallback" class="webgl-fallback hidden" role="status" aria-live="polite">
+      <div id="fallback-title" class="fallback-title">3D 渲染初始化中</div>
+      <div id="fallback-desc" class="fallback-desc">当前设备暂不支持 WebGL，请尝试重启小工具或更新客户端版本。</div>
+    </div>
+
+    <!-- Contextual interaction pill above dock -->
+    <div id="stage-hint" class="stage-hint ui-chrome" aria-live="polite">
+      点卡片中央或左上角「换照片」开始制作
+    </div>
+
+    <!-- Luxury Collector Studio Workbench Dock -->
+    <section class="workbench ui-chrome" aria-label="闪卡工作台">
+      <div class="workbench-rim" aria-hidden="true"></div>
+
+      <!-- Panel Body: shows only the active tab -->
+      <div class="panel-body">
+        <!-- TAB 1: 质感 (Patterns + Metallic Foils + Aspect/Intensity) -->
+        <div id="panel-style" class="tab-panel active" role="tabpanel">
+          <div class="swatch-grid-row">
+            <!-- 3 Patterns (defaults to silk_wave) -->
+            <div class="swatch-col">
+              <div class="section-cap">全息底纹</div>
+              <div class="visual-group" data-group="pattern" role="radiogroup" aria-label="全息底纹">
+                <button class="vcard active" type="button" data-value="silk_wave">
+                  <svg class="vico" viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                    <path d="M2 5c4-3 8 3 12 0s8 3 12 0"></path>
+                    <path d="M2 10c4-3 8 3 12 0s8 3 12 0" opacity="0.82"></path>
+                    <path d="M2 15c4-3 8 3 12 0s8 3 12 0" opacity="0.56"></path>
+                  </svg>
+                  <span>水波</span>
+                </button>
+                <button class="vcard" type="button" data-value="radial_sunburst">
+                  <svg class="vico" viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="14" cy="10" r="2.3" fill="currentColor" stroke="none"></circle>
+                    <path d="M14 2v3M14 15v3M4 10h4M20 10h4M7 4.2l2.4 2.2M18.6 13.6l2.4 2.2M21 4.2l-2.4 2.2M9.4 13.6L7 15.8"></path>
+                  </svg>
+                  <span>放射</span>
+                </button>
+                <button class="vcard" type="button" data-value="cosmos">
+                  <svg class="vico" viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
+                    <circle cx="9" cy="11" r="4.2" opacity="0.88"></circle>
+                    <circle cx="19" cy="7.5" r="2.8" opacity="0.72"></circle>
+                    <path d="M19 13.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="currentColor" stroke="none"></path>
+                  </svg>
+                  <span>星斑</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3 Metallic Foils (defaults to ice_silver) -->
+            <div class="swatch-col">
+              <div class="section-cap">金属卡边</div>
+              <div class="visual-group" data-group="foil" role="radiogroup" aria-label="金属卡边">
+                <button class="vcard active" type="button" data-value="ice_silver">
+                  <span class="metal-orb orb-silver" aria-hidden="true"></span>
+                  <span>冰银</span>
+                </button>
+                <button class="vcard" type="button" data-value="gold">
+                  <span class="metal-orb orb-gold" aria-hidden="true"></span>
+                  <span>鎏金</span>
+                </button>
+                <button class="vcard" type="button" data-value="mystic_purple_gold">
+                  <span class="metal-orb orb-purple" aria-hidden="true"></span>
+                  <span>紫金</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="micro-bar">
+            <div class="micro-item">
+              <span class="micro-label">画幅</span>
+              <div class="seg-group" data-group="aspect" role="radiogroup" aria-label="画幅比例">
+                <button class="seg active" type="button" data-value="original">原比例</button>
+                <button class="seg" type="button" data-value="classic">3:4</button>
+              </div>
+            </div>
+            <div class="micro-item">
+              <span class="micro-label">闪度</span>
+              <div class="seg-group" data-group="intensity" role="radiogroup" aria-label="全息闪度">
+                <button class="seg" type="button" data-value="soft">柔</button>
+                <button class="seg active" type="button" data-value="standard">标</button>
+                <button class="seg" type="button" data-value="bold">爆</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 闪区 (5 Modes + Pinch-Zoom Brush/Eraser Custom Paint) -->
+        <div id="panel-zone" class="tab-panel hidden" role="tabpanel">
+          <div class="zone-modes" data-group="zoneMode" role="radiogroup" aria-label="闪光区域模式">
+            <button class="zbtn active" type="button" data-value="full">全图</button>
+            <button class="zbtn" type="button" data-value="bg">仅背景</button>
+            <button class="zbtn" type="button" data-value="subject">仅主体</button>
+            <button class="zbtn" type="button" data-value="none">无闪底</button>
+            <button class="zbtn accent-btn" type="button" data-value="custom">自定义</button>
+          </div>
+
+          <!-- Shown when not in custom paint mode -->
+          <div id="zone-tip-bar" class="micro-bar center-bar">
+            <span id="zone-tip-text" class="micro-hint">全图柔和珠光折射，点「自定义」可双指缩放并涂抹闪区</span>
+          </div>
+
+          <!-- Shown when in custom paint mode (flat 2D card, pinch-to-zoom + brush/eraser) -->
+          <div id="paint-tools-bar" class="paint-panel hidden">
+            <div class="paint-row">
+              <div class="paint-tool-group" data-group="paintTool">
+                <button class="ptool active" type="button" data-value="brush">画笔</button>
+                <button class="ptool" type="button" data-value="eraser">橡皮</button>
+              </div>
+              <div class="slider-wrap">
+                <span class="brush-dot-box" aria-hidden="true">
+                  <span id="brush-preview-dot" class="brush-preview-dot"></span>
+                </span>
+                <input id="brush-size-slider" class="size-slider" type="range" min="0.03" max="0.16" step="0.01" value="0.08" aria-label="调整笔刷粗细" />
+              </div>
+            </div>
+            <div class="paint-row paint-actions-row">
+              <div class="paint-ops">
+                <button id="btn-mask-fill" class="pop-btn" type="button">全涂</button>
+                <button id="btn-mask-clear" class="pop-btn" type="button">清空</button>
+                <button id="btn-mask-undo" class="pop-btn" type="button">撤销</button>
+              </div>
+              <button id="btn-mask-done" class="pop-btn done" type="button">完成</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: 贴纸 (Unlimited 12 Optical Light-Art Shapes + Full Color Palette) -->
+        <div id="panel-sticker" class="tab-panel hidden" role="tabpanel">
+          <div class="sticker-tray-wrap">
+            <div class="sticker-tray" id="sticker-tray" aria-label="添加光绘全息贴纸">
+              <!-- 0: 四芒星 -->
+              <button class="st-btn" type="button" data-kind="0">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 3v22M3 14h22"></path>
+                  <path d="M10.5 10.5l7 7M17.5 10.5l-7 7" opacity="0.6"></path>
+                  <circle cx="14" cy="14" r="2.1" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>四芒星</span>
+              </button>
+              <!-- 1: 双星芒 -->
+              <button class="st-btn" type="button" data-kind="1">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M11 5v16M3 13h16"></path>
+                  <circle cx="11" cy="13" r="1.8" fill="currentColor" stroke="none"></circle>
+                  <path d="M21 12v8M17 16h8" opacity="0.82"></path>
+                  <circle cx="21" cy="16" r="1.2" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>双星芒</span>
+              </button>
+              <!-- 2: 六芒星 -->
+              <button class="st-btn" type="button" data-kind="2">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
+                  <path d="M14 3.5v21"></path>
+                  <path d="M4.9 8.75l18.2 10.5"></path>
+                  <path d="M23.1 8.75L4.9 19.25"></path>
+                  <circle cx="14" cy="14" r="2.1" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>六芒星</span>
+              </button>
+              <!-- 3: 星尘簇 -->
+              <button class="st-btn" type="button" data-kind="3">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
+                  <path d="M9 6v8M5 10h8"></path>
+                  <path d="M20 13v7M16.5 16.5h7"></path>
+                  <path d="M17.5 5.5v4.5M15.2 7.8h4.5" opacity="0.78"></path>
+                  <path d="M11.5 18.5v5M9 21h5" opacity="0.78"></path>
+                </svg>
+                <span>星尘簇</span>
+              </button>
+              <!-- 4: 光绘爱心 -->
+              <button class="st-btn" type="button" data-kind="4">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 22.8s-8-4.9-8-10.7a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 10.7-8 10.7z"></path>
+                  <path d="M21 5v5M18.5 7.5h5"></path>
+                </svg>
+                <span>爱心</span>
+              </button>
+              <!-- 5: 双爱心 -->
+              <button class="st-btn" type="button" data-kind="5">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 21.5s-5.8-3.8-5.8-8.1a3.4 3.4 0 0 1 5.8-2.2 3.4 3.4 0 0 1 5.8 2.2c0 4.3-5.8 8.1-5.8 8.1z"></path>
+                  <path d="M19.8 14.5s-3.5-2.3-3.5-5a2.1 2.1 0 0 1 3.5-1.4 2.1 2.1 0 0 1 3.5 1.4c0 2.7-3.5 5-3.5 5z" opacity="0.85"></path>
+                </svg>
+                <span>双爱心</span>
+              </button>
+              <!-- 6: 星光弯月 -->
+              <button class="st-btn" type="button" data-kind="6">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18.5 19.8A8.3 8.3 0 0 1 11.4 6.2a8.3 8.3 0 1 0 10.5 12.1 6.8 6.8 0 0 1-3.4 1.5z"></path>
+                  <path d="M19.5 7v5.5M16.8 9.8h5.5"></path>
+                </svg>
+                <span>弯月</span>
+              </button>
+              <!-- 7: 光棱菱钻 -->
+              <button class="st-btn" type="button" data-kind="7">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="14 4 21.5 14 14 24 6.5 14"></polygon>
+                  <path d="M14 9v10M9.8 14h8.4" opacity="0.72"></path>
+                </svg>
+                <span>菱钻</span>
+              </button>
+              <!-- 8: 流光彗星 -->
+              <button class="st-btn" type="button" data-kind="8">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4.5 21.5c4.2-4.8 9.2-8.2 15.2-11.2"></path>
+                  <path d="M19.8 5.2v9.4M15.1 9.9h9.4"></path>
+                  <circle cx="19.8" cy="9.9" r="1.5" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>彗星</span>
+              </button>
+              <!-- 9: 光绘蝴蝶结 -->
+              <button class="st-btn" type="button" data-kind="9">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 13.5C11 9.5 6 8.5 5.2 12.2c-.8 3.6 3.5 5.2 8.8 1.3z"></path>
+                  <path d="M14 13.5c3-4 8-5 8.8-1.3.8 3.6-3.5 5.2-8.8 1.3z"></path>
+                  <path d="M13 15l-3.6 7M15 15l3.6 7"></path>
+                  <circle cx="14" cy="13.6" r="1.6" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>蝴蝶结</span>
+              </button>
+              <!-- 10: 星光樱瓣 -->
+              <button class="st-btn" type="button" data-kind="10">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 14c-2.8-4.5-2.6-9 0-9.6 2.6.6 2.8 5.1 0 9.6z"></path>
+                  <path d="M14 14c3.8-3.6 8.4-3.6 9.5-1.2.1 2.6-4.2 4.1-9.5 1.2z"></path>
+                  <path d="M14 14c4.5 2.4 6 6.8 4 8.5-2.4 1.1-5.2-2.6-4-8.5z"></path>
+                  <path d="M14 14c-1.2 5.9-4 9.6-6.4 8.5-2-1.7-.5-6.1 6.4-8.5z"></path>
+                  <path d="M14 14c-5.3 2.9-9.6 1.4-9.5-1.2 1.1-2.4 5.7-2.4 9.5 1.2z"></path>
+                  <circle cx="14" cy="14" r="1.5" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>樱瓣</span>
+              </button>
+              <!-- 11: 星光小皇冠 -->
+              <button class="st-btn" type="button" data-kind="11">
+                <svg class="st-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5.5 20h17l1.8-9.5-5.3 4.2L14 7.5l-5 7.2-5.3-4.2L5.5 20z"></path>
+                  <circle cx="14" cy="5.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span>小皇冠</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Optical Sticker Color Control: 白闪 / 彩闪 / 4 Gemstone Presets / 全色板 -->
+          <div class="color-bar" id="sticker-color-bar" aria-label="贴纸闪光颜色">
+            <span class="micro-label">闪色</span>
+            <button class="cchip white-chip" type="button" data-cmode="white">白闪</button>
+            <button class="cchip rainbow active" type="button" data-cmode="rainbow">彩闪</button>
+            <button class="cdot" type="button" data-cmode="preset" data-hex="#66d2ff" aria-label="冰蓝闪" style="background: #66d2ff;"></button>
+            <button class="cdot" type="button" data-cmode="preset" data-hex="#ffd059" aria-label="鎏金闪" style="background: #ffd059;"></button>
+            <button class="cdot" type="button" data-cmode="preset" data-hex="#ff7ab8" aria-label="樱粉闪" style="background: #ff7ab8;"></button>
+            <button class="cdot" type="button" data-cmode="preset" data-hex="#b985ff" aria-label="幻紫闪" style="background: #b985ff;"></button>
+            <button id="btn-open-palette" class="palette-trigger" type="button" aria-label="打开全色板自定义颜色">
+              <span id="custom-swatch-dot" class="palette-dot" aria-hidden="true"></span>
+              <span>全色板</span>
+            </button>
+          </div>
+
+          <!-- Context bar: default (no sticker selected) -->
+          <div id="sticker-global-bar" class="micro-bar">
+            <button id="btn-auto-sparkles" class="toggle-chip active" type="button" aria-pressed="true">
+              自动星芒：开
+            </button>
+            <div class="micro-item">
+              <span id="sticker-count" class="micro-hint">左右滑动选 12 款 · 不限数量随心贴</span>
+              <button id="btn-clear-stickers" class="pop-btn" type="button">清空</button>
+            </div>
+          </div>
+
+          <!-- Context bar: when a placed sticker is selected -->
+          <div id="sticker-edit-bar" class="micro-bar hidden">
+            <div class="slider-wrap">
+              <span class="micro-label">大小</span>
+              <input id="sticker-size-slider" class="size-slider" type="range" min="0.55" max="1.95" step="0.05" value="1.08" aria-label="调整贴纸大小" />
+            </div>
+            <div class="paint-ops">
+              <button id="btn-delete-sticker" class="pop-btn danger" type="button">删除</button>
+              <button id="btn-deselect-sticker" class="pop-btn done" type="button">完成</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: 导出 (Pose Angle Control + Front Default + Verified Save/Live/Photo/Clean) -->
+        <div id="panel-export" class="tab-panel hidden" role="tabpanel">
+          <div class="pose-bar">
+            <span class="micro-label">摆拍</span>
+            <div class="seg-group" data-group="exportPose" role="radiogroup" aria-label="导出摆拍角度">
+              <button class="seg active" type="button" data-pose="front" data-yaw="0" data-pitch="0">正面</button>
+              <button class="seg" type="button" data-pose="left" data-yaw="-13" data-pitch="7">微左斜</button>
+              <button class="seg" type="button" data-pose="right" data-yaw="13" data-pitch="7">微右斜</button>
+            </div>
+            <span id="pose-angle-badge" class="pose-readout">正面 0° · 拖卡调角度</span>
+          </div>
+
+          <div class="export-grid">
+            <button id="btn-save-png" class="exp-card primary" type="button">
+              <div class="exp-head">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12"></path>
+                  <path d="M7.5 10.5L12 15l4.5-4.5"></path>
+                  <path d="M4 19h16"></path>
+                </svg>
+                <span>存高清闪卡图</span>
+              </div>
+              <span class="exp-sub">按当前角度导出高清 PNG</span>
+            </button>
+
+            <button id="btn-post-dynamic" class="exp-card holo" type="button">
+              <div class="exp-head">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2"></polygon>
+                </svg>
+                <span>导出动态视频</span>
+              </div>
+              <span id="btn-dynamic-sub" class="exp-sub">录 2.4s 720P 高清视频</span>
+            </button>
+          </div>
+
+          <div class="export-sub-row">
+            <button id="btn-post-photo" class="link-pill" type="button" style="display:none;" aria-hidden="true">
+              发图文笔记
+            </button>
+            <button id="btn-quick-clean" class="link-pill" type="button">
+              纯净录屏
+            </button>
+            <div class="micro-item quality-item">
+              <span class="micro-label">画质</span>
+              <div class="seg-group" data-group="videoQuality" role="radiogroup" aria-label="动态视频清晰度">
+                <button class="seg active" type="button" data-value="720p">720P</button>
+                <button class="seg" type="button" data-value="1080p">1080P</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 4-Icon Segmented Workbench Navigation -->
+      <nav class="tab-nav" role="tablist" aria-label="编辑功能切换">
+        <button class="nav-tab active" type="button" role="tab" aria-selected="true" data-tab="style">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.6 5.8 21 7 14 2 9.3 9 8.5 12 2"></polygon>
+          </svg>
+          <span>质感</span>
+        </button>
+        <button class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="zone">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+            <path d="M2 2l7.5 7.5"></path>
+          </svg>
+          <span>闪区</span>
+        </button>
+        <button class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="sticker">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"></path>
+          </svg>
+          <span>贴纸</span>
+        </button>
+        <button class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="export">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"></path>
+            <path d="M8 7l4-4 4 4"></path>
+            <path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path>
+          </svg>
+          <span>导出</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Full Spectrum Custom Color Palette Sheet (floating over dock so 3D card previews live!) -->
+    <div id="color-palette-popover" class="palette-sheet hidden" role="dialog" aria-label="全色板自定义颜色">
+      <div class="workbench-rim" aria-hidden="true"></div>
+      <div class="palette-inner">
+        <div class="cp-head">
+          <div class="cp-title-wrap">
+            <svg class="cp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"></circle>
+              <circle cx="17.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"></circle>
+              <circle cx="8.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"></circle>
+              <circle cx="6.5" cy="12.5" r="1.1" fill="currentColor" stroke="none"></circle>
+              <path d="M12 2a10 10 0 0 0 0 20 2.4 2.4 0 0 0 2.4-2.4c0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6a2.4 2.4 0 0 1 2.4-2.4H18a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8z"></path>
+            </svg>
+            <span class="cp-title">全色板 · 自定义颜色</span>
+          </div>
+          <button id="btn-close-palette" class="cp-close" type="button" aria-label="关闭全色板">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- 2D HSV Saturation x Value Square -->
+        <div id="cp-sv-wrap" class="cp-sv-wrap">
+          <canvas id="cp-sv-canvas" class="cp-sv-canvas" width="320" height="156" aria-label="饱和度与明度色板"></canvas>
+          <span id="cp-sv-cursor" class="cp-sv-cursor" aria-hidden="true"></span>
+        </div>
+
+        <!-- Full Spectrum Rainbow Hue Slider -->
+        <div id="cp-hue-track" class="cp-hue-track" role="slider" aria-label="色相滑条" aria-valuemin="0" aria-valuemax="360" aria-valuenow="195">
+          <span id="cp-hue-thumb" class="cp-hue-thumb" aria-hidden="true"></span>
+        </div>
+
+        <!-- Live Swatch + #HEX Readout + Confirm Button -->
+        <div class="cp-footer">
+          <div class="cp-readout">
+            <span id="cp-preview-box" class="cp-preview-box" aria-hidden="true"></span>
+            <span id="cp-hex-text" class="cp-hex-text">#66D2FF</span>
+          </div>
+          <button id="btn-confirm-palette" class="cp-done-btn" type="button">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden native file picker -->
+    <input id="file-input" type="file" accept="image/*" class="sr-only" />
+
+    <!-- Recording Progress Modal (for Live/Dynamic MP4 capture) -->
+    <div id="progress-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="progress-title">
+      <div class="modal-card progress-card">
+        <div id="progress-title" class="modal-title">正在录制 3D 动态闪卡</div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="progress-text" class="progress-meta">准备录制 2.2 秒流畅循环…</div>
+        <button id="btn-cancel-export" class="modal-btn ghost" type="button">取消</button>
+      </div>
+    </div>
+
+    <!-- Export Result Modal (HD PNG Preview + Album Save) -->
+    <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-card result-card">
+        <div class="modal-head">
+          <span id="result-title" class="modal-title">高清闪卡图已生成</span>
+          <span id="result-badge" class="result-badge">PNG</span>
+        </div>
+        <div class="preview-wrap">
+          <img id="result-img" class="result-img" alt="生成的全息闪卡预览" />
+        </div>
+        <p id="result-note" class="result-note"></p>
+        <div class="modal-actions">
+          <button id="btn-close-result" class="modal-btn ghost" type="button">返回调角度</button>
+          <button id="btn-confirm-save" class="modal-btn primary" type="button">保存到相册</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ephemeral Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Zero-dependency ES2017 offline scripts -->
+  <script src="./artwork-analyzer.js"></script>
+  <script src="./holo-engine.js"></script>
+  <script src="./xhs-bridge.js"></script>
+  <script src="./main.js"></script>
+</body>
+</html>

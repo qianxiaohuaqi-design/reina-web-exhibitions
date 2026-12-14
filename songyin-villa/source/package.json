@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.0",
+    "vite": "^8.3.6"
+  },
+  "name": "songyin-villa",
+  "version": "1.0.0",
+  "description": "松隐 · 三层新中式别墅交互式3D模型",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5273",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5273"
+  }
+}

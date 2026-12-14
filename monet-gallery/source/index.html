@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f2e9">
+<meta name="description" content="漫步莫奈的八座画中世界，在晨雾与暮色之间寻找光影与色彩。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23393d34'/%3E%3Ctext x='10' y='47' fill='ivory' font-family='serif' font-size='50'%3EM%3C/text%3E%3C/svg%3E">
+<title>MONET · 光影与色彩</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="莫奈沉浸艺术长廊，点击画作进入，拖动画面环顾四周"></canvas>
+<div id="wash"></div>
+<main id="hud">
+ <header>
+  <h1 class="hall"><span>MONET</span><i></i>光影与色彩</h1>
+  <button id="back" class="inside glass" title="返回长廊 (Esc)"><svg><use href="#left"/></svg>返回长廊</button>
+  <div id="modes" class="inside">
+   <button id="fly" class="glass" title="自由摄影 (C)"><svg><path d="m3 14 18-11-7 18-3-8-8 1Z M11 13 21 3"/></svg><span>自由摄影</span></button>
+   <button id="board" hidden class="glass" title="登船或返回 (B)"><svg><path d="M3 14h18l-3 5H6Z M11 3v11 M13 4l5 7h-5Z M4 22l4-1 4 1 4-1 4 1"/></svg><span>登船</span></button>
+   <button id="leave" hidden class="glass" title="退出细看 (Esc)"><svg><path d="M5 5l14 14M19 5 5 19"/></svg>退出细看</button>
+  </div>
+  <nav>
+   <button id="light" class="round glass hall" aria-pressed="false" aria-label="切换暮光展厅" title="切换暮光展厅 (L)"><svg><use href="#moonIcon"/></svg></button>
+   <button id="sound" class="round glass" aria-label="开启声音" title="开启声音 (M)"><svg><use href="#soundwave"/></svg></button>
+   <button id="camera" class="round glass" aria-label="摄影模式" title="摄影模式 (H)"><svg><use href="#cameraIcon"/></svg></button>
+   <button id="expand" class="round glass" aria-label="全屏" title="全屏 (F)"><svg><use href="#full"/></svg></button>
+   <button id="help" class="round glass" aria-label="操作指南" title="操作指南 (?)"><svg><use href="#info"/></svg></button>
+  </nav>
+ </header>
+ <div class="hall">
+  <div class="selection">
+   <button class="round arrow" id="prev" aria-label="上一幅画" title="上一幅画"><svg><use href="#left"/></svg></button>
+   <button id="enter" title="进入画境 (Enter)"><strong class="name"></strong><em class="french"></em></button>
+   <button class="round arrow" id="next" aria-label="下一幅画" title="下一幅画"><svg><use href="#right"/></svg></button>
+  </div>
+  <button id="index"><svg><use href="#grid"/></svg>作品目录 <span id="count"></span></button>
+  <div class="tips"><svg><use href="#mouse"/></svg>拖动环顾 <i></i><span>W A S D</span> 漫游</div>
+  <button id="invitation"><svg><use href="#door"/></svg>进入画境</button>
+ </div>
+ <section class="inside">
+  <div id="cue" role="status" hidden></div>
+  <div id="lift" hidden><button class="glass round" data-key="KeyE" aria-label="升高">↑</button><button class="glass round" data-key="KeyQ" aria-label="降低">↓</button></div>
+  <div class="caption"><strong class="name"></strong><em class="french"></em></div>
+  <div id="lighting">
+   <input type="range" id="hour" min="0" max="3" step="0.001" aria-label="光影时间轴">
+   <div class="ticks"><button>晨雾</button><button>晴午</button><button>落日</button><button>暮色</button></div>
+  </div>
+  <button id="restore" class="glass" title="回到起点 (R)"><svg><use href="#reset"/></svg>初始视角</button>
+ </section>
+ <div id="stick"><div></div></div>
+</main>
+<dialog id="panel">
+ <div class="panelhead"><h2></h2><button id="close" class="round" aria-label="关闭"><svg><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
+ <div id="catalog"></div>
+ <div id="instructions">
+  <p>点击画作或走近画框，穿入画中。拖动光影时间轴，观察同一处风景在一天里的变化。</p>
+  <dl>
+   <dt>移动 / 环顾</dt><dd>W A S D 或方向键 / 鼠标拖动</dd>
+   <dt>展厅日光 / 暮光</dt><dd>L 或右上角日月图标</dd>
+   <dt>前进 / 后退</dt><dd>滚轮，按住 Shift 加速步行</dd>
+   <dt>拉近 / 拉远</dt><dd>Ctrl + 滚轮或双指缩放</dd>
+   <dt>细看物体</dt><dd>双击聚焦，拖动环绕，滚轮调整距离</dd>
+   <dt>自由摄影</dt><dd>C 切换，Q 降低，E 升高</dd>
+   <dt>港湾登船</dt><dd>B 切换，移动键控制小船</dd>
+   <dt>选择 / 进入画作</dt><dd>1 — 8 / Enter</dd>
+   <dt>画面净览</dt><dd>H 隐藏或显示界面</dd>
+   <dt>开关声音 / 全屏</dt><dd>M / F</dd>
+   <dt>重置视角 / 逐层返回</dt><dd>R / Esc</dd>
+  </dl>
+  <p>触屏可用左侧摇杆漫游，右侧拖动环顾。摄影时轻点画面即可恢复界面。首次操作后开启琴声与环境音。</p>
+ </div>
+</dialog>
+<div id="load" role="status"><span>MONET</span><div></div><small>光影与色彩</small></div>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+ <g id="moonIcon"><path d="M20.7 14.4A9 9 0 0 1 9.6 3.3a9.05 9.05 0 1 0 11.1 11.1Z"/><path d="M16 3v5m-2.5-2.5h5M20 9v3m-1.5-1.5h3"/></g>
+ <g id="sunIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M5 5l2.1 2.1m9.8 9.8L19 19M2 12h3m14 0h3M5 19l2.1-2.1m9.8-9.8L19 5"/></g>
+ <g id="left"><path d="M20 12H4m6.8-7L4 12l6.8 7"/></g>
+ <g id="right"><path d="M4 12h16m-6.8-7l6.8 7-6.8 7"/></g>
+ <g id="grid"><rect x="3" y="3" width="7" height="7" rx=".5"/><rect x="14" y="3" width="7" height="7" rx=".5"/><rect x="3" y="14" width="7" height="7" rx=".5"/><rect x="14" y="14" width="7" height="7" rx=".5"/></g>
+ <g id="full"><path d="M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5"/></g>
+ <g id="contract"><path d="M8 3v5H3m18 0h-5V3m0 18v-5h5M3 16h5v5"/></g>
+ <g id="info"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v-.25" stroke-width="2"/></g>
+ <g id="cameraIcon"><path d="M3 7h4l1.5-3h7L17 7h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></g>
+ <g id="soundwave"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-15v12M21 10v4"/></g>
+ <g id="silent"><path d="M3 10v4m4.5-6v8M12 5v14m4.5-9 5 5m0-5-5 5"/></g>
+ <g id="mouse"><rect x="5.5" y="2" width="13" height="20" rx="6.5"/><path d="M12 6v4"/></g>
+ <g id="door"><path d="M12 20H4V4h8M8 12h13m-5-5 5 5-5 5"/></g>
+ <g id="reset"><path d="M3 11a9 9 0 1 1 3 8M3 5v6h6"/></g>
+</defs></svg>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

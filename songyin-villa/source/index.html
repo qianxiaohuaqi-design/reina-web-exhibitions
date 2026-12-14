@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#11140f" />
+  <meta name="description" content="松隐 · 三层新中式别墅——可旋转、分层、昼夜变化的交互式 3D 建筑模型" />
+  <title>松隐 · 三层新中式宅邸</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23181b15'/%3E%3Cpath d='M16 46V20h32v26M22 28h20M22 36h20M32 20v26' fill='none' stroke='%23c8a36a' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="scene-root" aria-label="松隐别墅三维场景"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="screen-vignette" aria-hidden="true"></div>
+  <div id="label-layer"></div>
+
+  <header class="brand" id="brand">
+    <div class="brand-seal" aria-hidden="true">
+      <span>松</span><span>隐</span>
+    </div>
+    <div class="brand-copy">
+      <p class="eyebrow">SONGYIN · MODERN ORIENTAL VILLA</p>
+      <h1>松隐 <em>·</em> 三层宅邸</h1>
+      <p class="brand-sub">山水入院，檐下听松。一处属于当代东方的栖居。</p>
+    </div>
+  </header>
+
+  <div class="status-line" aria-hidden="true">
+    <span>30°14′N</span><i></i><span>120°09′E</span><i></i><span>新中式 · 私宅</span>
+  </div>
+
+  <nav class="floor-nav glass-panel" id="floor-nav" aria-label="楼层导航">
+    <div class="nav-heading">
+      <span>空间志</span><span class="latin">SPACE INDEX</span>
+    </div>
+    <button class="floor-btn is-active" data-floor="0" data-key="0">
+      <span class="floor-index all-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5M5.5 9.5V20h13V9.5M9.5 20v-6h5v6"/></svg>
+      </span>
+      <span class="floor-copy"><b>全栋</b><small>建筑 · 庭院全景</small></span>
+      <span class="floor-area">448<small>㎡</small></span>
+    </button>
+    <button class="floor-btn" data-floor="1" data-key="1">
+      <span class="floor-index">01</span>
+      <span class="floor-copy"><b>一层</b><small>会客 · 餐厨 · 茶室</small></span>
+      <span class="floor-area">176<small>㎡</small></span>
+    </button>
+    <button class="floor-btn" data-floor="2" data-key="2">
+      <span class="floor-index">02</span>
+      <span class="floor-copy"><b>二层</b><small>主卧 · 次卧 · 书房</small></span>
+      <span class="floor-area">176<small>㎡</small></span>
+    </button>
+    <button class="floor-btn" data-floor="3" data-key="3">
+      <span class="floor-index">03</span>
+      <span class="floor-copy"><b>三层</b><small>茶室 · 客房 · 空中院</small></span>
+      <span class="floor-area">96<small>㎡</small></span>
+    </button>
+  </nav>
+
+  <section class="atmosphere glass-panel" id="atmosphere" aria-label="时间与光照">
+    <div class="atmo-head">
+      <div class="clock-wrap">
+        <div class="sun-orb" id="sun-orb" aria-hidden="true"></div>
+        <div>
+          <p class="clock" id="clock">15:30</p>
+          <p class="phase" id="phase">午后 · 晴</p>
+        </div>
+      </div>
+      <button class="icon-btn auto-time" id="auto-time" aria-label="自动昼夜" title="自动昼夜">
+        <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+      </button>
+    </div>
+    <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="0.05" value="15.5" aria-label="一天中的时间" />
+    <div class="time-scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    <div class="time-presets" role="group" aria-label="时间预设">
+      <button data-time="8.0">晨</button>
+      <button data-time="12.5" class="is-active">昼</button>
+      <button data-time="18.1">暮</button>
+      <button data-time="21.5">夜</button>
+    </div>
+  </section>
+
+  <aside class="view-tools" id="view-tools" aria-label="视图工具">
+    <span class="tools-caption">VIEW</span>
+    <button class="tool-btn" id="tool-cutaway" title="剖切正立面 (C)">
+      <svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M4 20h16M8 20V9h8v11M12 5v4"/></svg>
+      <span>剖切</span>
+    </button>
+    <button class="tool-btn" id="tool-explode" title="分层分解 (E)">
+      <svg viewBox="0 0 24 24"><path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg>
+      <span>分解</span>
+    </button>
+    <button class="tool-btn is-on" id="tool-labels" title="房间标注 (L)">
+      <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span>标注</span>
+    </button>
+    <button class="tool-btn" id="tool-roof" title="显示屋顶 (R)">
+      <svg viewBox="0 0 24 24"><path d="M2.5 12 12 4l9.5 8M5 10.5V20h14V10.5M9 20v-5h6v5"/></svg>
+      <span>屋顶</span>
+    </button>
+  </aside>
+
+  <section class="floor-info glass-panel" id="floor-info" aria-live="polite">
+    <div class="info-kicker">
+      <span id="info-index">OVERVIEW</span>
+      <i></i>
+      <span id="info-en">THE WHOLE HOUSE</span>
+    </div>
+    <h2 id="info-title">山院入画</h2>
+    <p id="info-desc">以白墙、深木、青石为骨，三重檐口层层退让。前庭水景、侧院松影与空中茶园，共同围合出一座可游可居的当代东方宅邸。</p>
+    <div class="room-tags" id="room-tags">
+      <span>前庭</span><span>水庭</span><span>观景阳台</span><span>空中茶园</span>
+    </div>
+    <button class="text-link" id="enter-house">
+      <span>展开室内</span>
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg>
+    </button>
+  </section>
+
+  <div class="view-dock glass-panel" id="view-dock" aria-label="镜头视角">
+    <button data-view="overview" class="is-active">鸟瞰</button>
+    <button data-view="entry">入口</button>
+    <button data-view="garden">庭园</button>
+    <button data-view="terrace">露台</button>
+    <span class="dock-rule" aria-hidden="true"></span>
+    <button class="orbit-toggle is-on" id="orbit-toggle" title="自动环绕 (Space)">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v6h-6"/></svg>
+      <span>环绕</span>
+    </button>
+  </div>
+
+  <button class="life-entry" id="life-entry" type="button" aria-label="进入电子小屋生活模式">
+    <span class="life-entry-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H4v-9.5Z"/><path d="M9 20v-5.5h6V20"/><path d="M16.5 8.5v-3"/></svg>
+    </span>
+    <span class="life-entry-copy"><b>进入小屋</b><small>LIFE MODE</small></span>
+    <span class="life-entry-arrow" aria-hidden="true">↗</span>
+  </button>
+
+  <div class="mode-badge" id="mode-badge" aria-live="polite">
+    <span class="mode-dot"></span><span id="mode-text">外观全览</span>
+  </div>
+
+  <div class="hint-line" id="hint-line">
+    <span><kbd>拖拽</kbd> 旋转视角</span>
+    <span><kbd>滚轮</kbd> 远近</span>
+    <span><kbd>1 2 3</kbd> 分层查看</span>
+    <span><kbd>0</kbd> 回到全栋</span>
+  </div>
+
+  <div class="compass" aria-hidden="true">
+    <span class="compass-n">N</span>
+    <div class="compass-ring"><span class="compass-needle"></span></div>
+  </div>
+
+  <div id="game-ui" class="game-ui" hidden>
+    <div class="game-topbar">
+      <div class="game-identity">
+        <span class="game-seal">松</span>
+        <div><b>松隐 · 电子小屋</b><small>LIFE MODE / DAYLIGHT HOUSE</small></div>
+      </div>
+      <div class="game-clock">
+        <span id="game-clock-day">DAY 01</span>
+        <strong id="game-clock-time">08:00</strong>
+        <span id="game-phase">清晨 · 晴</span>
+      </div>
+      <div class="game-actions">
+        <button id="game-speed-btn" type="button" title="切换时间流速 (T)">时间 ×1</button>
+        <button id="game-view-btn" type="button" title="切换视角 (V)">第三人称</button>
+        <button id="game-pause-btn" type="button" title="暂停 (Esc)">暂停</button>
+      </div>
+    </div>
+
+    <div class="game-location" aria-hidden="true">
+      <span class="game-location-line"></span>
+      <span>松隐 · 住居层</span>
+      <span class="game-location-line"></span>
+    </div>
+
+    <button class="game-lock-hint" id="game-lock-hint" type="button">
+      <span class="game-lock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 11V7a4 4 0 0 1 8 0v4"/><rect x="4.5" y="10.5" width="15" height="10" rx="1.5"/><path d="M12 14.5v2.5"/></svg>
+      </span>
+      <span><b>点击画面开始环视</b><small>锁定鼠标后自由转动视角 · 按 Esc 随时释放</small></span>
+    </button>
+
+    <div class="game-crosshair" id="game-crosshair" aria-hidden="true"><i></i></div>
+    <div class="game-interact" id="game-interact" hidden>
+      <kbd>E</kbd><span id="game-interact-text">交互</span>
+    </div>
+    <div class="game-controls">
+      <span><kbd>WASD</kbd> 移动</span>
+      <span><kbd>Shift</kbd> 奔跑</span>
+      <span><kbd>Space</kbd> 跳跃</span>
+      <span><kbd>V</kbd> 视角</span>
+      <span><kbd>E</kbd> 交互</span>
+      <span><kbd>T</kbd> 时间</span>
+      <span><kbd>Esc</kbd> 暂停 / 释放鼠标</span>
+    </div>
+    <div class="game-toast" id="game-toast" role="status"></div>
+    <div class="game-fade" id="game-fade" aria-hidden="true"></div>
+
+    <div class="game-pause" id="game-pause" hidden>
+      <div class="game-pause-card">
+        <p class="eyebrow">A QUIET PAUSE</p>
+        <h2>檐下暂歇</h2>
+        <p>时间已经停下。你可以继续生活，或者回到建筑展示模式。</p>
+        <div class="game-pause-actions">
+          <button id="game-resume" type="button">继续生活</button>
+          <button id="game-exit" type="button" class="ghost">返回展示</button>
+        </div>
+        <small>点击画面才会锁定鼠标；按 Esc 随时释放并暂停。</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading-screen">
+    <div class="loading-mark">
+      <span>松</span>
+      <div class="loading-line"><i id="loading-bar"></i></div>
+      <span>隐</span>
+    </div>
+    <p>正在营造庭院与三重宅邸</p>
+    <small id="loading-note">PLACING STONE · PLANTING PINE · RAISING ROOF</small>
+  </div>
+
+  <div id="error-screen" class="error-screen" hidden>
+    <p class="eyebrow">WEBGL NOT AVAILABLE</p>
+    <h2>此设备暂时无法渲染三维场景</h2>
+    <p>请使用支持 WebGL 2 的浏览器打开本页。</p>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

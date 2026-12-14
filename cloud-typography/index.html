@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>云中来信</title>
+  <!-- 首屏关键样式内联：确保 JS 未执行或加载较慢时即刻呈现明亮晴空与稳定静态结构 -->
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #4f9ae6 0%, #79baf2 44%, #b7ddfb 78%, #e6f4ff 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: rgba(24, 62, 102, 0.9);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .sky-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100vh;
+      height: var(--app-height, 100vh);
+      overflow: hidden;
+    }
+    .static-fallback {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 84%;
+      max-width: 520px;
+      -webkit-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 2px 16px rgba(34, 96, 158, 0.35);
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 0.45s ease;
+    }
+    .static-fallback.is-hidden {
+      display: none;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .static-fallback-en {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 20px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .static-fallback-sub {
+      font-size: 13px;
+      opacity: 0.88;
+      letter-spacing: 0.06em;
+    }
+  </style>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="sky-stage" id="skyStage" aria-label="云中来信互动晴空画布">
+    <!-- 主交互画布：晴空渐变、远景流云、3D 光学景深云字、风痕与携信白鸽 -->
+    <canvas id="cloudCanvas" aria-label="云中来信画布"></canvas>
+
+    <!-- 首屏静态可读占位：JS 就绪后立即隐藏，避免在白鸽飞入前露出占位字 -->
+    <div class="static-fallback" id="staticFallback" role="status">
+      <p class="static-fallback-en">Dear traveler,</p>
+      <p class="static-fallback-sub">静候白鸽携信而来 · 单击云散 · 长按唤白鸽</p>
+    </div>
+
+    <!-- 顶部栏：动态避让小红书原生胶囊与安全区 -->
+    <header class="sky-header" id="skyHeader">
+      <div class="header-row-top">
+        <div class="title-block">
+          <h1 class="title-cn">云中来信</h1>
+          <span class="title-en">CLOUD LETTER</span>
+        </div>
+
+        <div class="top-actions">
+          <button
+            class="icon-btn"
+            id="soundBtn"
+            type="button"
+            aria-pressed="false"
+            aria-label="切换程序化风声"
+          >
+            <svg class="icon-svg icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+              <line x1="16" y1="9" x2="21" y2="15"></line>
+              <line x1="21" y1="9" x2="16" y2="15"></line>
+            </svg>
+            <svg class="icon-svg icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path d="M18.5 6a8.5 8.5 0 0 1 0 12"></path>
+            </svg>
+            <span class="icon-label">风声</span>
+          </button>
+
+          <button
+            class="icon-btn"
+            id="postcardBtn"
+            type="button"
+            aria-label="生成 3:4 云中明信片"
+          >
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H9l1.4-2h3.2L15 6h2.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9z"></path>
+              <circle cx="12" cy="13" r="3.4"></circle>
+            </svg>
+            <span class="icon-label">明信片</span>
+          </button>
+
+          <button
+            class="icon-btn"
+            id="immersiveBtn"
+            type="button"
+            aria-pressed="false"
+            aria-label="收起设置进入沉浸晴空模式"
+          >
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+            <span class="icon-label">收起</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-row-sub">
+        <div class="theme-switcher" id="themeSwitcher" role="radiogroup" aria-label="天空时刻">
+          <button class="theme-chip is-active" type="button" data-theme="noon" role="radio" aria-checked="true">
+            <span class="theme-swatch swatch-noon" aria-hidden="true"></span>
+            <span>晴午</span>
+          </button>
+          <button class="theme-chip" type="button" data-theme="dawn" role="radio" aria-checked="false">
+            <span class="theme-swatch swatch-dawn" aria-hidden="true"></span>
+            <span>晨曦</span>
+          </button>
+          <button class="theme-chip" type="button" data-theme="sunset" role="radio" aria-checked="false">
+            <span class="theme-swatch swatch-sunset" aria-hidden="true"></span>
+            <span>晚霞</span>
+          </button>
+          <button class="theme-chip" type="button" data-theme="dusk" role="radio" aria-checked="false">
+            <span class="theme-swatch swatch-dusk" aria-hidden="true"></span>
+            <span>暮蓝</span>
+          </button>
+        </div>
+
+        <div class="gesture-hint" id="gestureHint">
+          <span>单击云散 · 长按唤白鸽</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 底部晴空玻璃控制坞（单手可达） -->
+    <aside class="control-dock" id="controlDock" aria-label="风场参数与互动操作">
+      <div class="sliders-row">
+        <div class="control-group">
+          <label class="control-label" for="windSlider">
+            <span class="label-cn">常风</span>
+            <span class="label-val" id="windValue">36%</span>
+          </label>
+          <input id="windSlider" type="range" min="0" max="100" value="36" step="1" aria-label="背景常风强度" />
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="disorderSlider">
+            <span class="label-cn">失序</span>
+            <span class="label-val" id="disorderValue">42%</span>
+          </label>
+          <input id="disorderSlider" type="range" min="0" max="100" value="42" step="1" aria-label="字母失序程度" />
+        </div>
+      </div>
+
+      <div class="sliders-row sliders-row-second">
+        <div class="control-group">
+          <label class="control-label" for="reachSlider">
+            <span class="label-cn">风域</span>
+            <span class="label-val" id="reachValue">55%</span>
+          </label>
+          <input id="reachSlider" type="range" min="15" max="100" value="55" step="1" aria-label="白鸽气流范围" />
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="fontSizeSlider">
+            <span class="label-cn">字号</span>
+            <span class="label-val" id="fontSizeValue">100%</span>
+          </label>
+          <input id="fontSizeSlider" type="range" min="70" max="145" value="100" step="5" aria-label="云字大小调节" />
+        </div>
+      </div>
+
+      <div class="dock-actions">
+        <button class="dock-btn write-btn" id="writeBtn" type="button">
+          <span class="btn-en">WRITE</span>
+          <span class="btn-cn">写信</span>
+        </button>
+
+        <button class="dock-btn card-btn" id="dockPostcardBtn" type="button">
+          <span class="btn-en">CARD</span>
+          <span class="btn-cn">保存明信片</span>
+        </button>
+
+        <button class="reset-btn" id="resetBtn" type="button">
+          <span class="btn-en">RESET</span>
+          <span class="btn-cn">重置</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 写信与诗笺浮层 -->
+    <div class="modal-overlay" id="writeModal" hidden aria-hidden="true">
+      <div class="modal-backdrop" id="writeBackdrop"></div>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="writeModalTitle">
+        <header class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-en">SEND A LETTER</span>
+            <h2 class="modal-title" id="writeModalTitle">写一封云中来信</h2>
+          </div>
+          <button class="modal-close-btn" id="closeWriteBtn" type="button" aria-label="关闭写信浮层">×</button>
+        </header>
+
+        <div class="modal-section">
+          <span class="modal-section-label">灵感诗笺 · 一键填入</span>
+          <div class="preset-chips" id="presetChips" aria-label="内置诗笺与语句模板">
+            <button class="preset-chip" type="button" data-preset="default">默认英文来信</button>
+            <button class="preset-chip" type="button" data-preset="tagore">泰戈尔 · 飞鸟集</button>
+            <button class="preset-chip" type="button" data-preset="dickinson">狄金森 · 希望</button>
+            <button class="preset-chip" type="button" data-preset="healing">云端短笺</button>
+          </div>
+        </div>
+
+        <div class="modal-section modal-layout-row">
+          <span class="modal-section-label">云字排版</span>
+          <div class="layout-switcher" id="layoutSwitcher" role="radiogroup" aria-label="云字排版模式">
+            <button class="layout-chip is-active" type="button" data-layout="letter" role="radio" aria-checked="true">书信体</button>
+            <button class="layout-chip" type="button" data-layout="poem" role="radio" aria-checked="false">诗笺居中</button>
+            <button class="layout-chip" type="button" data-layout="vertical" role="radio" aria-checked="false">中式竖排</button>
+          </div>
+        </div>
+
+        <textarea
+          id="letterInput"
+          class="write-textarea"
+          maxlength="360"
+          rows="5"
+          placeholder="写下一段想寄往云端的话，或点选上方灵感诗笺…"
+          aria-label="自定义云中来信正文"
+        ></textarea>
+
+        <div class="write-meta">
+          <span class="write-count" id="letterCount">0 / 360</span>
+          <button class="text-link-btn" id="restoreDefaultBtn" type="button">恢复默认英文来信</button>
+        </div>
+
+        <p class="modal-feedback" id="writeFeedback" aria-live="polite"></p>
+
+        <footer class="modal-actions">
+          <button class="modal-btn modal-btn-secondary" id="cancelWriteBtn" type="button">取消</button>
+          <button class="modal-btn modal-btn-primary" id="applyLetterBtn" type="button">化作云字</button>
+        </footer>
+      </section>
+    </div>
+
+    <!-- 3:4 云中明信片导出与发笔记浮层 -->
+    <div class="modal-overlay" id="postcardModal" hidden aria-hidden="true">
+      <div class="modal-backdrop" id="postcardBackdrop"></div>
+      <section class="modal-card postcard-card" role="dialog" aria-modal="true" aria-labelledby="postcardModalTitle">
+        <header class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-en">CLOUD POSTCARD · 3:4</span>
+            <h2 class="modal-title" id="postcardModalTitle">云中明信片</h2>
+          </div>
+          <button class="modal-close-btn" id="closePostcardBtn" type="button" aria-label="关闭明信片预览">×</button>
+        </header>
+
+        <div class="postcard-preview-wrap">
+          <div class="postcard-aspect-box">
+            <img id="postcardPreviewImg" class="postcard-preview-img" alt="3:4 云中明信片高清预览" />
+          </div>
+        </div>
+
+        <div class="postcard-options">
+          <label class="stamp-toggle" for="stampCheckbox">
+            <input id="stampCheckbox" type="checkbox" checked />
+            <span>保留底部晴空日期邮戳</span>
+          </label>
+          <button class="text-link-btn" id="refreshPostcardBtn" type="button">重新定格</button>
+        </div>
+
+        <p class="modal-feedback" id="postcardFeedback" aria-live="polite"></p>
+
+        <footer class="postcard-actions">
+          <button class="modal-btn modal-btn-primary" id="saveAlbumBtn" type="button" style="width: 100%;">保存明信片</button>
+        </footer>
+      </section>
+    </div>
+
+    <!-- 沉浸模式下右下角轻盈展开按钮 -->
+    <button
+      class="exit-immersive-btn"
+      id="exitImmersiveBtn"
+      type="button"
+      hidden
+      aria-label="展开设置面板"
+    >
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="21" x2="4" y2="14"></line>
+        <line x1="4" y1="10" x2="4" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12" y2="3"></line>
+        <line x1="20" y1="21" x2="20" y2="16"></line>
+        <line x1="20" y1="12" x2="20" y2="3"></line>
+        <line x1="1" y1="14" x2="7" y2="14"></line>
+        <line x1="9" y1="8" x2="15" y2="8"></line>
+        <line x1="17" y1="16" x2="23" y2="16"></line>
+      </svg>
+      <span>展开设置</span>
+    </button>
+
+    <!-- 轻提示浮条 -->
+    <div class="sky-toast" id="skyToast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script defer src="./xhs-bridge.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>

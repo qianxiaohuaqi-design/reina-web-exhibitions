@@ -1,0 +1,1 @@
+{"name":"asamkirche","private":true,"version":"1.0.0","type":"module","scripts":{"build":"node tools/build.mjs","qa":"node tools/build.mjs --qa"},"devDependencies":{"esbuild":"0.27.7"}}
